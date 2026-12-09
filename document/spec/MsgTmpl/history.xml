@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<history>
+  <round index="0" type="cs">
+    <src>history.1.xml</src>
+    <done>
+      <item>完成 MsgTmpl Stage 1~4（Schema/Feed、DoR Kit、Reaction + optimistic lock、Headless Gene Panel templates）。</item>
+      <item>完成 Stage 5 的字典引用防禦與 SMS 敏感遮蔽；MsgTask guard 因 schema 缺口維持暫緩。</item>
+      <item>完成 Stage 6 的 canonical smokes：SBE-MSGTMPL-02、03、04。</item>
+      <item>完成字典 Reaction reroute 與 canonical template path 校正（www/f3cms/tmpls/）。</item>
+    </done>
+    <stage>
+      <item>完成 canonical default_fallback smoke contract，下一步補入 optimistic lock 與字典依賴防禦 contracts。</item>
+    </stage>
+    <blk>
+      <item>MsgTask guard 維持暫緩，等待正式 schema 與樣板引用欄位。</item>
+    </blk>
+    <next>
+      <item>新增 optimistic lock canonical smoke contract，對應 SBE-MSGTMPL-06。</item>
+      <item>新增 dictionary dependency guard canonical smoke contract，對應 SBE-MSGTMPL-05。</item>
+      <item>完成 smoke coverage 後，更新 glossary 與 reaction reference；MsgTask guard 維持暫緩。</item>
+    </next>
+  </round>
+</history>

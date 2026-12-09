@@ -89,3 +89,14 @@ For FDD and spec work, define success in document terms as well:
 - source-of-truth files are read in the right order
 - drift is explicitly classified before editing
 - updated documents remain aligned after the change
+
+## FDD History Rotation & Reading Guardrails
+
+1. **熱檔單一真實來源 (Hot File Single Source of Truth)**：
+	- 執行任何日常任務時，強制只讀取 `document/spec/<Feature>/history.xml`。
+	- 嚴禁主動載入任何 `history.*.xml` 冷檔，以杜絕 Context Window 膨脹與注意力衰減。
+	- `history.1.xml` ~ `history.n.xml` 為唯讀審計檔案，僅在使用者明確要求回溯早期決策源頭時方可查閱。
+
+2. **自動輪替門檻 (Rotation Threshold)**：
+	- 當讀取 `history.xml` 發現已包含 `index="5"`（即第 6 輪滿額）時，在產出該輪結果後，必須主動提醒工程師：
+	  `⚠️ 當前 history.xml 已達 6 輪上限，建議執行 FDD Compress 進行正向輪替封存。`

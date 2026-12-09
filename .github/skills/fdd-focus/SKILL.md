@@ -16,9 +16,10 @@ Before doing any work, apply these rules:
 6. Resolve spec folders using this order: exact path/name match first; if no exact match exists, perform a case-insensitive lookup under [document/spec](../../document/spec) and accept it only when there is exactly one match whose only difference is letter casing.
 7. If the requested spec folder still does not resolve uniquely, stop immediately and report that exact invalid or ambiguous target instead of guessing or choosing another spec.
 8. After resolving a valid target spec, treat its `history.xml`, `plan.xml`, and `check.xml` as the primary continuation set for the task.
-9. Treat `history.xml` as structured XML with `<history><round index="...">`; each round should include `current_focus`, `ai_actions`, and `next_steps`.
-10. Do not restart from `idea.md` unless the spec documents show the earlier stages are incomplete or a premise has been invalidated.
-11. If validation is needed, prefer the project's existing Docker-based verification routes.
+9. Treat [document/spec/xml_naming_v1.md](../../document/spec/xml_naming_v1.md) as the naming source of truth for `history.xml`, `plan.xml`, and `check.xml`; do not mix old and v1 names in the same file.
+10. Treat `history.xml` as structured XML with `<history><round index="...">`; each round should include `current_focus`, `ai_actions`, and `next`.
+11. Do not restart from `idea.md` unless the spec documents show the earlier stages are incomplete or a premise has been invalidated.
+12. If validation is needed, prefer the project's existing Docker-based verification routes.
 
 Required execution order:
 

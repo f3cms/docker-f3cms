@@ -15,7 +15,8 @@ Before doing any work, apply these rules:
 5. If [document/spec/.current-spec.xml](../../document/spec/.current-spec.xml) is missing, unreadable, or does not point to a valid spec folder, stop immediately and tell the user to run the appropriate `FDD Focus` command first.
 6. If the task involves F3CMS architecture, terminology, process, or feature continuation, treat the files under [document](../../document) as the primary source of truth instead of making generic framework assumptions.
 7. After reading [document/spec/.current-spec.xml](../../document/spec/.current-spec.xml), read the resolved target spec's `history.xml` first, then use its `plan.xml` and `check.xml` to determine the next step. Do not restart from `idea.md` unless the documents show the earlier stages are incomplete.
-8. Treat `history.xml` as structured XML with `<history><round index="...">`; each round should include `current_focus`, `ai_actions`, and `next_steps`.
+8. Treat [document/spec/xml_naming_v1.md](../../document/spec/xml_naming_v1.md) as the naming source of truth for `history.xml`, `plan.xml`, and `check.xml`; do not mix old and v1 names in the same file.
+9. Treat `history.xml` as structured XML with `<history><round index="...">`; each round should include `current_focus`, `ai_actions`, and `next`.
 9. If the task involves validation, smoke scripts, PHP script execution, workflow verification, or post-change runtime checks, prefer the project's existing Docker environment before local PHP.
 10. If the task involves database verification, use the database connection credentials defined in `.env` as the default source of truth. Do not guess, hardcode, or substitute credentials when `.env` already provides the validation target.
 11. Treat the spec as persistent: do not assume it is closed/archived by default. If the latest `history.xml` round indicates "無下一步計畫", recheck `idea.md`, `plan.xml`, and `check.xml` before deciding whether Sprint should stop or continue.

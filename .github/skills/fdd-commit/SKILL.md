@@ -14,12 +14,13 @@ Before doing any work, apply these rules:
 4. Treat [document/spec/.current-spec.xml](../../document/spec/.current-spec.xml) as the single source of truth for the current target spec.
 5. If [document/spec/.current-spec.xml](../../document/spec/.current-spec.xml) is missing, unreadable, or does not point to a valid spec folder, stop immediately and tell the user to run the appropriate `FDD Focus` command first.
 6. After reading [document/spec/.current-spec.xml](../../document/spec/.current-spec.xml), read the resolved target spec's `history.xml` first, then use `plan.xml` and `check.xml` to understand the current stage, latest completed slice, and intended commit scope.
-7. Treat `history.xml` as structured XML with `<history><round index="...">`; each round should include `current_focus`, `ai_actions`, and `next_steps`.
-8. Inspect the current git working tree before proposing a commit message. Use the changed files, the resolved current spec, and the latest documented completion state together; do not invent a commit message from the spec alone.
-9. Treat commit scope as "current spec changes only". If the working tree contains unrelated changes, do not silently include them. Call out the unrelated files and ask whether to exclude them or intentionally include them.
-10. Do not amend an existing commit unless the user explicitly asks for amend behavior.
-11. Use non-interactive git commands only. Do not use the interactive git console.
-12. When committing, prefer staging only the files that belong to the confirmed commit scope. Do not use a blanket destructive cleanup command.
+7. Treat [document/spec/xml_naming_v1.md](../../document/spec/xml_naming_v1.md) as the naming source of truth for `history.xml`, `plan.xml`, and `check.xml`; do not mix old and v1 names in the same file.
+8. Treat `history.xml` as structured XML with `<history><round index="...">`; each round should include `current_focus`, `ai_actions`, and `next`.
+9. Inspect the current git working tree before proposing a commit message. Use the changed files, the resolved current spec, and the latest documented completion state together; do not invent a commit message from the spec alone.
+10. Treat commit scope as "current spec changes only". If the working tree contains unrelated changes, do not silently include them. Call out the unrelated files and ask whether to exclude them or intentionally include them.
+11. Do not amend an existing commit unless the user explicitly asks for amend behavior.
+12. Use non-interactive git commands only. Do not use the interactive git console.
+13. When committing, prefer staging only the files that belong to the confirmed commit scope. Do not use a blanket destructive cleanup command.
 
 Required execution order:
 

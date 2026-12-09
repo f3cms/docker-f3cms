@@ -20,8 +20,8 @@ services:
         working_dir: /var/www
 
     php-fpm:
-        build: .
-        image: php_f3cms:251231
+        # build: .
+        image: f3cms-php:8.3
         restart: unless-stopped
         container_name: php-fpm_f3cms
         depends_on:

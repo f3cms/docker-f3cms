@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plan feature="MsgTmpl">
+    <meta>
+        <spec>document/spec/MsgTmpl</spec>
+        <idea>msgtmpl-idea.md</idea>
+        <upd>2026-11-10T02:35:00Z</upd>
+        <fw>F3CMS / OntoCMS (PHP)</fw>
+    </meta>
+
+    <stgs>
+        <stg index="1" name="Database Schema &amp; Core Feed" status="completed">
+            <tsk id="T-01-01">撰寫 DDL 腳本建立 tbl_msgtmpl 與 tbl_msgtmpl_lang</tsk>
+            <tsk id="T-01-02">撰寫 DDL 腳本建立 tbl_msg_variable_dictionary 與 tbl_msgtmpl_variable</tsk>
+            <tsk id="T-01-03">建立 fMsgTmpl 實作 BaseFeed，設定 MTB='msgtmpl' 與 MULTILANG=1</tsk>
+            <tsk id="T-01-04">建立 fMsgVariableDictionary 實作 BaseFeed，設定 MTB='msg_variable_dictionary'</tsk>
+            <acc>docker compose exec php-fpm php -r "require '/var/www/f3cms/vendor/autoload.php'; require '/var/www/f3cms/libs/Autoload.php'; new \F3CMS\fMsgTmpl();" 無致命錯誤，資料庫 4 張表建立且符合稽核欄位慣例</acc>
+            <fb>DROP TABLE 相關新創資料表並還原 migration 腳本</fb>
+        </stg>
+
+        <stg index="2" name="DoR Variable Engine &amp; Kit" status="completed">
+            <tsk id="T-02-01">在 kMsgTmpl 實作 extractVariables($content) 正則抽取 {{variable_code}}</tsk>
+            <tsk id="T-02-02">在 kMsgTmpl 實作 validateDoR($variables) 對照 tbl_msg_variable_dictionary 驗證有效性</tsk>
+            <tsk id="T-02-03">在 kMsgTmpl 實作 renderContent($templateId, $context, $channel) 處理 default_fallback 替換</tsk>
+            <acc>單元測試驗證通過：未授權變數回傳 false，合法變數回傳 true，空值成功套用 default_fallback</acc>
+            <fb>退回至單純文字佔位符渲染，關閉嚴格 DoR 阻斷開關</fb>
+        </stg>
+
+        <stg index="3" name="Reaction API &amp; Optimistic Locking" status="completed">
+            <tsk id="T-03-01">建立 rMsgTmpl 實作 do_list, do_get, do_del 等標準 AJAX 端點</tsk>
+            <tsk id="T-03-02">實作 do_save 端點，整合 DoR 門檢與 external_maac_id 手動維護欄位</tsk>
+            <tsk id="T-03-03">實作樂觀鎖檢查：WHERE id = @id AND version = @old_version，衝突時拋出 HTTP 409</tsk>
+            <tsk id="T-03-04">儲存成功後在同一個 Feed transaction 記錄操作歷程至 tbl_msgtmpl_log</tsk>
+            <acc>API 呼叫測試通過，版本不符時回傳 409 Conflict，合法存檔回傳標準 code/data/csrf 封包且 version+1</acc>
+            <fb>回退樂觀鎖檢查邏輯，恢復為最後寫入者覆蓋 (Last-Write-Wins)</fb>
+        </stg>
+
+        <stg index="4" name="Headless Gene Panel Templates &amp; Reaction API" status="completed">
+            <tsk id="T-04-01">確認 rMsgTmpl 的 do_list、do_get、do_save 為 Gene Panel 唯一資料串接介面</tsk>
+            <tsk id="T-04-02">建立後台樣板清單頁 www/f3cms/tmpls/msgtmpl/list.html，支援樣板清單檢視、分頁、類別過濾與狀態標籤</tsk>
+            <tsk id="T-04-03">建立後台樣板全頁編輯器 www/f3cms/tmpls/msgtmpl/editor.html，包含代碼、多語系標題、內文編輯區與 external_maac_id 欄位</tsk>
+            <tsk id="T-04-04">在 editor.html 整合「字典變數小工具 (Variable Palette)」，從後端注入啟用之變數供編輯點擊自動插入 {{var}}</tsk>
+            <tsk id="T-04-05">建立變數字典後台清單頁 www/f3cms/tmpls/msg_variable_dictionary/list.html 供管理員瀏覽有效變數清單</tsk>
+            <acc>Gene Panel 以 rMsgTmpl JSON API 取得與儲存資料，HTML 欄位與 schema 對齊，且無 Outfit 類別或路由參與資料串接</acc>
+            <fb>移除新增 Gene Panel 樣板，保留 rMsgTmpl JSON API</fb>
+        </stg>
+
+        <stg index="5" name="Dependency Defense &amp; Privacy Guard" status="in_progress">
+            <tsk id="T-05-01">在 fMsgTmpl::delRow() 增加防禦：反查 tbl_msg_task 阻斷待發送任務引用之樣板刪除</tsk>
+            <tsk id="T-05-02">在 fMsgVariableDictionary::delRow() 增加防禦：反查 tbl_msgtmpl_variable 阻斷被啟用樣板引用之變數刪除</tsk>
+            <tsk id="T-05-03">實作簡訊去敏感化邏輯：若管道為 SMS 且包含 SENSITIVE_CLINICAL 變數，強制替換為安全查看連結</tsk>
+            <acc>測試排程中樣板刪除回傳 409 Conflict，簡訊管道渲染不含臨床敏感明文</acc>
+            <fb>記錄警告日誌但暫時允許軟刪除，待人工稽核確認</fb>
+        </stg>
+
+        <stg index="6" name="Smoke Verification &amp; Documentation" status="in_progress">
+            <tsk id="T-06-01">建立 modules/MsgTmpl/smoke.php (sMsgTmpl)，覆蓋 SBE 9 大情境</tsk>
+            <tsk id="T-06-02">更新 glossary.md 補入 MsgTmpl、DoR 門檢、變數字典與外顯 MAAC 對應等定義</tsk>
+            <tsk id="T-06-03">更新 reference/reaction_reference.md 補入 rMsgTmpl 路由合約</tsk>
+            <tsk id="T-06-04">更新 reference/reaction_reference.md 補入 Gene Panel 與 rMsgTmpl 的 headless 串接合約</tsk>
+            <acc>docker compose exec app php /var/www/tests/index.php msgtmpl/request/smoke_suite 回傳 exit code 0</acc>
+            <fb>於 check.xml 標註失敗情境，阻斷發布並回退至前一穩定版本</fb>
+        </stg>
+    </stgs>
+</plan>

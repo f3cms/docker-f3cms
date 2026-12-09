@@ -15,12 +15,13 @@ Before doing any work, apply these rules:
 5. If [document/spec/.current-spec.xml](../../document/spec/.current-spec.xml) is missing, unreadable, or does not point to a valid spec folder, stop immediately and tell the user to run the appropriate `FDD Focus` command first.
 6. If the task involves F3CMS architecture, terminology, module boundaries, or feature continuation, treat the files under [document](../../document) as the primary source of truth instead of making generic framework assumptions.
 7. After reading [document/spec/.current-spec.xml](../../document/spec/.current-spec.xml), read the resolved target spec's `history.xml` first, then use `plan.xml` and `check.xml` to determine the current stage, current next step, and whether the refactor is actually the right move.
-8. Treat `history.xml` as structured XML with `<history><round index="...">`; each round should include `current_focus`, `ai_actions`, and `next_steps`.
-9. Treat convention-refactor as valid only when there is confirmed convention drift such as wrong-layer logic, cross-layer coupling, unstable helper boundaries, or owner-boundary leakage that already affects implementation, review, validation, or the next step.
-10. If the feature still has an open runtime gap, acceptance gap, or mainline implementation gap, do not expand into refactor unless the convention drift is actively blocking the current stage.
-11. Prefer the smallest bounded refactor that restores owner boundaries and stable interfaces; do not use refactor as a reason to reopen feature design, broaden scope, or perform aesthetic cleanup.
-12. If validation is needed, prefer the project's existing Docker-based smoke or verification paths over host-only assumptions.
-13. If the task involves database verification, use the database connection credentials defined in `.env` as the default source of truth. Do not guess, hardcode, or substitute credentials when `.env` already provides the validation target.
+8. Treat [document/spec/xml_naming_v1.md](../../document/spec/xml_naming_v1.md) as the naming source of truth for `history.xml`, `plan.xml`, and `check.xml`; do not mix old and v1 names in the same file.
+9. Treat `history.xml` as structured XML with `<history><round index="...">`; each round should include `current_focus`, `ai_actions`, and `next`.
+10. Treat convention-refactor as valid only when there is confirmed convention drift such as wrong-layer logic, cross-layer coupling, unstable helper boundaries, or owner-boundary leakage that already affects implementation, review, validation, or the next step.
+11. If the feature still has an open runtime gap, acceptance gap, or mainline implementation gap, do not expand into refactor unless the convention drift is actively blocking the current stage.
+12. Prefer the smallest bounded refactor that restores owner boundaries and stable interfaces; do not use refactor as a reason to reopen feature design, broaden scope, or perform aesthetic cleanup.
+13. If validation is needed, prefer the project's existing Docker-based smoke or verification paths over host-only assumptions.
+14. If the task involves database verification, use the database connection credentials defined in `.env` as the default source of truth. Do not guess, hardcode, or substitute credentials when `.env` already provides the validation target.
 
 Required execution order:
 

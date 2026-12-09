@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<check feature="MsgTmpl" current_stage="plan">
+    <meta>
+        <spec>document/spec/MsgTmpl</spec>
+        <idea>msgtmpl-idea.md</idea>
+        <plan>msgtmpl-plan.xml</plan>
+        <ver>2026-11-10T02:35:00Z</ver>
+        <fw>F3CMS / OntoCMS (PHP)</fw>
+    </meta>
+
+    <scns>
+        <scn id="SBE-MSGTMPL-01" category="mainline" status="pending">
+            <ttl>建立訊息樣板並通過變數字典 DoR 門檢寫入資料庫</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-01</ctx>
+            <giv><st>tbl_msg_variable_dictionary 包含啟用變數 patient_name, appointment_date, doctor_name；無重複之 TMPL_APPT_REMIND</st></giv>
+            <whn><act>POST /api/msgtmpl/save 帶入多語系內文與合規變數</act></whn>
+            <thn><exp>HTTP 201，tbl_msgtmpl 與 tbl_msgtmpl_lang 成功寫入，version=1，status=Enabled，關聯表正確寫入</exp></thn>
+            <evd>
+                <cmd>docker compose exec app php /var/www/tests/index.php msgtmpl/request/create_valid_template</cmd>
+                <code>0</code>
+                <hash>pending_stage_1</hash>
+            </evd>
+        </scn>
+
+        <scn id="SBE-MSGTMPL-02" category="boundary" status="completed">
+            <ttl>樣板內文包含未註冊變數被 DoR 門檢攔截退回</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-02</ctx>
+            <giv><st>tbl_msg_variable_dictionary 未註冊 unknown_var 變數</st></giv>
+            <whn><act>POST /api/msgtmpl/save 帶入含有 {{unknown_var}} 之內文</act></whn>
+            <thn><exp>HTTP 400 Bad Request，資料庫無任何寫入，回應提示非法變數</exp></thn>
+            <evd>
+                <cmd>docker compose exec -T -e APP_ENV=develop -e ALLOW_SMOKE_WRITE=1 -e SMOKE_DB_NAME=f3cms_smoke php-fpm php /var/www/tests/smoke/msgtmpl/dor_validation.php</cmd>
+                <code>0</code>
+                <hash>verified_20261110_dor_validation</hash>
+            </evd>
+        </scn>
+
+        <scn id="SBE-MSGTMPL-03" category="boundary" status="completed">
+            <ttl>變數動態渲染遇到空值自動套用預設備援值 (Fallback)</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-03</ctx>
+            <giv><st>patient_name 的 default_fallback 為「親愛的病患」，TMPL_WELCOME 引用該變數</st></giv>
+            <whn><act>kMsgTmpl::renderContent 傳入 patient_name 為 null 或空字串</act></whn>
+            <thn><exp>渲染結果自動填補「親愛的病患」，避免前台輸出 null 或空白</exp></thn>
+            <evd>
+                <cmd>docker compose exec -T -e APP_ENV=develop -e ALLOW_SMOKE_WRITE=1 -e SMOKE_DB_NAME=f3cms_smoke php-fpm php /var/www/tests/smoke/msgtmpl/default_fallback.php</cmd>
+                <code>0</code>
+                <hash>verified_20261110_default_fallback</hash>
+            </evd>
+        </scn>
+
+        <scn id="SBE-MSGTMPL-04" category="boundary" status="completed">
+            <ttl>資安敏感變數於簡訊管道發送自動觸發遮蔽降級</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-04</ctx>
+            <giv><st>lab_result_summary 敏感度為 SENSITIVE_CLINICAL</st></giv>
+            <whn><act>以 SMS 管道呼叫 kMsgTmpl::renderContent 渲染包含該變數之樣板</act></whn>
+            <thn><exp>內文替換為「【請登入病人平臺檢視檢驗報告】」，防止醫療敏感個資於電信商外洩</exp></thn>
+            <evd>
+                <cmd>docker compose exec -T -e APP_ENV=develop -e ALLOW_SMOKE_WRITE=1 -e SMOKE_DB_NAME=f3cms_smoke php-fpm php /var/www/tests/smoke/msgtmpl/sms_sensitive_mask.php</cmd>
+                <code>0</code>
+                <hash>verified_20261110_sms_sensitive_mask</hash>
+            </evd>
+        </scn>
+
+        <scn id="SBE-MSGTMPL-05" category="boundary" status="pending">
+            <ttl>被啟用中樣板引用的字典變數阻斷刪除與停用</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-05</ctx>
+            <giv><st>appointment_date 正被狀態為 Enabled 的樣板引用，tbl_msgtmpl_variable 有綁定紀錄</st></giv>
+            <whn><act>DELETE /api/msgvariabledictionary/del 嘗試刪除該變數</act></whn>
+            <thn><exp>HTTP 409 Conflict，資料庫阻斷刪除，提示依賴存在</exp></thn>
+            <evd>
+                <cmd>docker compose exec app php /var/www/tests/index.php msgtmpl/request/prevent_variable_delete</cmd>
+                <code>0</code>
+                <hash>pending_stage_5</hash>
+            </evd>
+        </scn>
+
+        <scn id="SBE-MSGTMPL-06" category="mainline" status="pending">
+            <ttl>樣板編輯維護 external_maac_id 並完成樂觀鎖版本遞增</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-06</ctx>
+            <giv><st>樣板 TMPL_APPT_REMIND 存在且 version=1</st></giv>
+            <whn><act>POST /api/msgtmpl/save 更新內文並帶入 external_maac_id="MAAC_TMPL_8899" 及 version=1</act></whn>
+            <thn><exp>HTTP 200，version 更新為 2，external_maac_id 儲存成功，寫入 tbl_msgtmpl_log 操作歷程</exp></thn>
+            <evd>
+                <cmd>docker compose exec app php /var/www/tests/index.php msgtmpl/request/update_optimistic_lock</cmd>
+                <code>0</code>
+                <hash>pending_stage_3</hash>
+            </evd>
+        </scn>
+
+        <scn id="SBE-MSGTMPL-07" category="boundary" status="pending">
+            <ttl>阻斷刪除正被排程中發送任務引用的樣板</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-07</ctx>
+            <giv><st>樣板正被 tbl_msg_task 中狀態為 SCHEDULED 的任務引用</st></giv>
+            <whn><act>DELETE /api/msgtmpl/del 嘗試刪除該樣板</act></whn>
+            <thn><exp>HTTP 409 Conflict，資料庫阻斷刪除，保護執行期不受影響</exp></thn>
+            <evd>
+                <cmd>docker compose exec app php /var/www/tests/index.php msgtmpl/request/prevent_template_delete</cmd>
+                <code>0</code>
+                <hash>pending_stage_5</hash>
+            </evd>
+        </scn>
+
+        <scn id="SBE-MSGTMPL-08" category="mainline" status="pending">
+            <ttl>Gene Panel 後台樣板清單透過 Reaction API 讀取資料</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-08</ctx>
+            <giv><st>管理者已登入後台，樣板檔案位於 www/f3cms/tmpls/msgtmpl/list.html</st></giv>
+            <whn><act>Gene Panel list.html 呼叫 rMsgTmpl::do_list()</act></whn>
+            <thn><exp>回傳標準 code/data/csrf JSON 封包供清單 Grid 與篩選列使用，無 Outfit 路由或 DB 寫入</exp></thn>
+            <evd>
+                <cmd>docker compose exec app php /var/www/tests/index.php msgtmpl/request/render_list_ui</cmd>
+                <code>0</code>
+                <hash>pending_stage_4</hash>
+            </evd>
+        </scn>
+
+        <scn id="SBE-MSGTMPL-09" category="mainline" status="pending">
+            <ttl>管理者檢視全頁編輯器並成功加載變數選擇小工具</ttl>
+            <ctx>msgtmpl-idea.md#sbe-msgtmpl-09</ctx>
+            <giv><st>管理者已登入，樣板檔案位於 www/f3cms/tmpls/msgtmpl/editor.html，字典表有啟用變數</st></giv>
+            <whn><act>Gene Panel editor.html 呼叫 rMsgTmpl::do_get() 與 rMsgTmpl::do_save()</act></whn>
+            <thn><exp>回傳與儲存標準 JSON 封包，表單包含 external_maac_id 欄位與變數 Palette，無 Outfit 路由參與</exp></thn>
+            <evd>
+                <cmd>docker compose exec app php /var/www/tests/index.php msgtmpl/request/render_editor_ui</cmd>
+                <code>0</code>
+                <hash>pending_stage_4</hash>
+            </evd>
+        </scn>
+    </scns>
+
+    <ra>
+        <drift>false</drift>
+        <tier>None</tier>
+        <req>none</req>
+    </ra>
+
+    <sync>
+        <it target="glossary.md" status="pending">補入 MsgTmpl、DoR 門檢、變數字典定義</it>
+        <it target="reference/reaction_reference.md" status="pending">記錄 rMsgTmpl API 路由合約</it>
+        <it target="reference/reaction_reference.md" status="pending">記錄 Gene Panel 與 rMsgTmpl 的 headless 串接合約</it>
+    </sync>
+</check>

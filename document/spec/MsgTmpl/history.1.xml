@@ -1,0 +1,754 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<history>
+  <round index="0">
+    <current_focus>
+      <item>初始化 history 首輪（保留基線）。</item>
+    </current_focus>
+    <ai_actions>
+      <item>建立 history 結構；後續進展一律新增新輪次，不覆寫既有 round。</item>
+    </ai_actions>
+    <next_steps>
+      <item>檢查 idea 、 plan 、 check 三者內容是否有衝突。</item>
+      <item>沒有衝突，則可以依 plan 的內容進行後續操作。</item>
+    </next_steps>
+  </round>
+
+  <round index="1">
+    <current_focus>
+      <item>確認 MsgTmpl 目標範圍與基線一致，準備進入 Stage 1：Database Schema &amp; Core Feed。</item>
+    </current_focus>
+    <ai_actions>
+      <item>讀取 .current-spec.xml、history.xml、plan.xml、check.xml，確認目前 active spec 與待執行範圍。</item>
+      <item>確認 idea / plan / check 未出現明顯 drift，且沒有需要重啟的需求變更。</item>
+      <item>以最小合法步驟開始 Stage 1，先完成資料表與 BaseFeed 骨架，再進行後續驗證。</item>
+    </ai_actions>
+    <next_steps>
+      <item>建立 tbl_msgtmpl、tbl_msgtmpl_lang、tbl_msg_variable_dictionary、tbl_msgtmpl_variable 之 DDL/Schema 規劃。</item>
+      <item>實作 fMsgTmpl 與 fMsgVariableDictionary，設定 MTB/多語系與 BaseFeed 參數。</item>
+      <item>使用 Docker 側的 PHP 驗證路徑確認 new \F3CMS\Modules\MsgTmpl\fMsgTmpl() 無致命錯誤。</item>
+    </next_steps>
+  </round>
+
+  <round index="2">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 MsgTmpl 四張資料表的 DDL/Schema 規劃。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認目前 spec 為 MsgTmpl，並依 history → plan → check 的順序承接 Stage 1。</item>
+      <item>選擇前一輪已列出的 Schema 規劃作為本輪最小可執行工項。</item>
+      <item>檢查既有 migration、稽核欄位與相鄰 Feed 的資料表慣例後，建立最小 DDL 變更。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在既有資料庫變更慣例的位置新增 tbl_msgtmpl、tbl_msgtmpl_lang、tbl_msg_variable_dictionary、tbl_msgtmpl_variable 的 DDL。</item>
+      <item>以 Docker 與 .env 定義的資料庫目標驗證 DDL 可套用，並確認四張表的欄位與稽核欄位。</item>
+      <item>完成 Schema 驗證後，再承接 fMsgTmpl 與 fMsgVariableDictionary 的 BaseFeed 實作。</item>
+    </next_steps>
+  </round>
+
+  <round index="3">
+    <current_focus>
+      <item>完成 MsgTmpl Stage 1 的四張資料表 Schema，下一步承接 BaseFeed 實作。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 document/sql/261110_msgtmpl.sql，建立 tbl_msgtmpl、tbl_msgtmpl_lang、tbl_msg_variable_dictionary、tbl_msgtmpl_variable。</item>
+      <item>使用 Docker mariadb 容器與 .env 的資料庫設定套用 migration，四張表均已建立並確認欄位數。</item>
+      <item>將 plan.xml 的 Stage 1 標記為 in_progress；check.xml 保持 pending，因 BaseFeed 與完整驗收尚未完成。</item>
+    </ai_actions>
+    <next_steps>
+      <item>實作 fMsgTmpl，設定 MTB='msgtmpl' 與 MULTILANG=1，並符合既有 Feed 邊界。</item>
+      <item>實作 fMsgVariableDictionary，設定 MTB='msg_variable_dictionary'。</item>
+      <item>使用 Docker PHP 容器驗證 fMsgTmpl 建構子不產生致命錯誤。</item>
+    </next_steps>
+  </round>
+
+  <round index="4">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 fMsgTmpl 並設定 MTB='msgtmpl'、MULTILANG=1。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 MsgTmpl Stage 1 仍為 in_progress，並選擇已完成 Schema 後的第一個 BaseFeed 工項。</item>
+      <item>比對既有 Feed 與 autoload 慣例，確認 fMsgTmpl 的類別名稱、命名空間與最小常數集合。</item>
+      <item>新增 fMsgTmpl 後，以 Docker PHP 容器執行 autoload 與建構子驗證。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/f3cms/modules/MsgTmpl/feed.php，定義 fMsgTmpl 的 MTB、MULTILANG 與狀態常數。</item>
+      <item>以 Docker PHP 執行 fMsgTmpl 的 autoload/建構子驗證，若 plan 的 namespace 與既有慣例不同則記錄文件漂移。</item>
+      <item>完成後承接 fMsgVariableDictionary 的 BaseFeed 實作。</item>
+    </next_steps>
+  </round>
+
+  <round index="5">
+    <current_focus>
+      <item>完成 fMsgTmpl BaseFeed，下一步承接 fMsgVariableDictionary。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/f3cms/modules/MsgTmpl/feed.php，定義 F3CMS\fMsgTmpl，MTB='msgtmpl'、MULTILANG=1 與樣板狀態常數。</item>
+      <item>發現 plan.xml 的 \F3CMS\Modules\MsgTmpl\fMsgTmpl 驗收 namespace 與現有 Autoload 慣例不一致，已改為 \F3CMS\fMsgTmpl。</item>
+      <item>使用 Docker php-fpm 執行 autoload 與建構子驗證，輸出 fMsgTmpl constructor OK。</item>
+    </ai_actions>
+    <next_steps>
+      <item>實作 fMsgVariableDictionary，設定 MTB='msg_variable_dictionary' 與變數字典狀態常數。</item>
+      <item>使用 Docker PHP 容器驗證 fMsgVariableDictionary 的 autoload/建構子不產生致命錯誤。</item>
+      <item>完成兩個 Feed 後，檢查 Stage 1 驗收命令與資料表狀態是否均可通過。</item>
+    </next_steps>
+  </round>
+
+  <round index="6">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 fMsgVariableDictionary 並設定 MTB='msg_variable_dictionary'。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 MsgTmpl Stage 1 仍為 in_progress，並選擇 fMsgTmpl 完成後的下一個 BaseFeed 工項。</item>
+      <item>依既有單語系 Feed 慣例，建立變數字典 Feed 的 MTB、MULTILANG 與狀態常數。</item>
+      <item>新增後以 Docker PHP 容器驗證 autoload 與建構子不產生致命錯誤。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/f3cms/modules/MsgVariableDictionary/feed.php，定義 fMsgVariableDictionary。</item>
+      <item>以 Docker PHP 執行 fMsgVariableDictionary 的 autoload/建構子驗證。</item>
+      <item>完成後驗證 Stage 1 的兩個 Feed 與四張資料表，確認是否可進入下一 stage。</item>
+    </next_steps>
+  </round>
+
+  <round index="7">
+    <current_focus>
+      <item>完成 MsgTmpl Stage 1：Database Schema &amp; Core Feed，下一步進入 Stage 2 DoR Variable Engine &amp; Kit。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/f3cms/modules/MsgVariableDictionary/feed.php，定義 F3CMS\fMsgVariableDictionary，MTB='msg_variable_dictionary'、MULTILANG=0 與字典狀態常數。</item>
+      <item>使用 Docker php-fpm 成功執行 fMsgVariableDictionary 的 autoload 與建構子驗證。</item>
+      <item>整體驗證兩個 Feed 可建構，並以 .env 指向的 Docker 資料庫確認 4 張 MsgTmpl 資料表存在。</item>
+    </ai_actions>
+    <next_steps>
+      <item>建立 kMsgTmpl，實作 extractVariables($content) 以擷取 {{variable_code}} 佔位符。</item>
+      <item>為 extractVariables 的合法、重複與無變數輸入建立最小行為驗證。</item>
+      <item>完成擷取行為後，再承接 validateDoR($variables) 的字典比對。</item>
+    </next_steps>
+  </round>
+
+  <round index="8">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 kMsgTmpl::extractVariables($content) 擷取 {{variable_code}}。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Stage 1 已完成，並從 Stage 2 的第一個未完成工項開始。</item>
+      <item>比對既有 Kit 的 autoload 路徑與 public static method 慣例，建立最小變數擷取實作。</item>
+      <item>以 Docker PHP 驗證合法變數、重複變數與未含佔位符的輸入行為。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/f3cms/modules/MsgTmpl/kit.php，定義 kMsgTmpl::extractVariables($content)。</item>
+      <item>驗證 extractVariables 對小寫 snake_case 佔位符的擷取、去重與空結果。</item>
+      <item>完成後承接 validateDoR($variables) 的變數字典有效性比對。</item>
+    </next_steps>
+  </round>
+
+  <round index="9">
+    <current_focus>
+      <item>完成 kMsgTmpl::extractVariables()，下一步承接變數字典 DoR 驗證。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/f3cms/modules/MsgTmpl/kit.php，定義 F3CMS\kMsgTmpl::extractVariables($content)。</item>
+      <item>僅擷取小寫 snake_case 的 {{variable_code}}，保留首次出現順序並去除重複項。</item>
+      <item>使用 Docker php-fpm 驗證合法、重複、純文字與不合格佔位符輸入，輸出 extractVariables OK。</item>
+      <item>將 plan.xml 的 Stage 2 標記為 in_progress；check.xml 維持 pending，因 DoR 與渲染驗收尚未完成。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在 kMsgTmpl 實作 validateDoR($variables)，對照 Enabled 的 tbl_msg_variable_dictionary 變數代碼。</item>
+      <item>使用 Docker 與 .env 資料庫建立最小驗證資料，確認合法變數通過且未註冊變數回傳 false。</item>
+      <item>完成 DoR 驗證後，再承接 renderContent($templateId, $context, $channel)。</item>
+    </next_steps>
+  </round>
+
+  <round index="10">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：實作 kMsgTmpl::validateDoR($variables) 驗證啟用變數字典。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Stage 2 仍為 in_progress，並選擇 extractVariables 後的 DoR 字典比對工項。</item>
+      <item>維持 Kit / Feed owner boundary：kMsgTmpl 透過 fMsgVariableDictionary 讀取字典，不直接持有資料庫存取。</item>
+      <item>以 Docker 與 .env 資料庫建立可清除的最小字典資料，驗證合法與未註冊變數結果。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在 fMsgVariableDictionary 提供取得 Enabled variable_code 的 Feed 方法。</item>
+      <item>在 kMsgTmpl 實作 validateDoR($variables)，空集合與所有啟用變數回傳 true，其他輸入回傳 false。</item>
+      <item>使用 Docker 資料庫驗證合法、Disabled 與未知變數的 DoR 結果，並清除測試資料。</item>
+    </next_steps>
+  </round>
+
+  <round index="11">
+    <current_focus>
+      <item>完成 kMsgTmpl::validateDoR()，下一步承接樣板渲染與 default_fallback。</item>
+    </current_focus>
+    <ai_actions>
+      <item>在 fMsgVariableDictionary 新增 enabledCodes()，由 Feed 擁有對 Enabled variable_code 的查詢。</item>
+      <item>在 kMsgTmpl 新增 validateDoR($variables)：空集合通過；非陣列、空代碼、Disabled 或未知代碼拒絕。</item>
+      <item>使用 Docker 與 .env 指向的資料庫驗證 Enabled、Disabled、未知、空集合與非陣列輸入，輸出 validateDoR OK。</item>
+      <item>驗證過程的 shell cleanup 未觸發，已立即以同一資料庫連線刪除 fixture，確認殘留筆數為 0。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在 kMsgTmpl 實作 renderContent($templateId, $context, $channel)，讀取指定語系樣板內容與變數字典 default_fallback。</item>
+      <item>使用 Docker 與 .env 資料庫驗證 Context 缺值時套用 default_fallback。</item>
+      <item>完成一般渲染後，再實作 SMS 對 SENSITIVE_CLINICAL 變數的遮蔽降級。</item>
+    </next_steps>
+  </round>
+
+  <round index="12">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：實作 kMsgTmpl::renderContent() 的樣板讀取與 default_fallback 替換。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Stage 2 仍為 in_progress，並承接 DoR 驗證後的渲染工項。</item>
+      <item>由 fMsgTmpl 擁有樣板語系內容查詢、fMsgVariableDictionary 擁有變數定義查詢，kMsgTmpl 僅協調替換。</item>
+      <item>使用 Docker 與 .env 資料庫建立可清除的樣板與字典 fixture，驗證 null/空字串替換為 default_fallback。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在 fMsgTmpl 新增依樣板 ID 與預設語系讀取 content 的 Feed 方法。</item>
+      <item>在 fMsgVariableDictionary 新增依 variable_code 取得 default_fallback 的 Feed 方法。</item>
+      <item>在 kMsgTmpl 實作 renderContent($templateId, $context, $channel)，並驗證 Context 缺值時套用 fallback。</item>
+    </next_steps>
+  </round>
+
+  <round index="13">
+    <current_focus>
+      <item>完成 MsgTmpl Stage 2：DoR Variable Engine &amp; Kit，下一步進入 Stage 3 Reaction API &amp; Optimistic Locking。</item>
+    </current_focus>
+    <ai_actions>
+      <item>在 fMsgTmpl 新增 contentById()，以預設語系讀取指定樣板的 content。</item>
+      <item>在 fMsgVariableDictionary 新增 fallbacksByCodes()，由 Feed 擁有 default_fallback 查詢。</item>
+      <item>在 kMsgTmpl 新增 renderContent()：Context 為 null 或空字串時套用 default_fallback，非空值直接取代。</item>
+      <item>使用 Docker 與 .env 資料庫驗證 null、空字串與實際值三種輸入，輸出 renderContent fallback OK，並確認 fixture 均清除為 0。</item>
+      <item>將 plan.xml 的 Stage 2 標記為 completed；check.xml 保持 pending，因 API 層與端對端情境尚未完成。</item>
+    </ai_actions>
+    <next_steps>
+      <item>建立 rMsgTmpl，實作 do_list、do_get、do_del 等標準 AJAX 端點。</item>
+      <item>確認 Reaction 層只處理 request/response，資料存取與 DoR 判斷仍由 Feed / Kit 擁有。</item>
+      <item>完成標準端點後，再承接 do_save 的 DoR 門檢、external_maac_id 與樂觀鎖。</item>
+    </next_steps>
+  </round>
+
+  <round index="14">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 rMsgTmpl 的 do_list、do_get、do_del 標準 AJAX 端點。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Stage 3 尚未開始，並選擇 Stage 2 完成後的第一個 Reaction API 工項。</item>
+      <item>比對既有 Reaction 的 request/response 與 Feed delegation 慣例，避免將資料存取或 DoR 判斷放入 Reaction。</item>
+      <item>新增 rMsgTmpl 後，以 Docker PHP 驗證 autoload 與標準端點的最低可載入性。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/f3cms/modules/MsgTmpl/reaction.php，定義 rMsgTmpl 與 do_list、do_get、do_del。</item>
+      <item>由 rMsgTmpl 委派 fMsgTmpl 的標準列出、單筆讀取與刪除能力。</item>
+      <item>完成端點骨架後，再承接 do_save 的 DoR、external_maac_id 與樂觀鎖實作。</item>
+    </next_steps>
+  </round>
+
+  <round index="15">
+    <current_focus>
+      <item>完成 rMsgTmpl 標準端點承接，下一步實作 do_save 的 DoR 與樂觀鎖流程。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/f3cms/modules/MsgTmpl/reaction.php，定義 F3CMS\rMsgTmpl 並繼承 shared Reaction。</item>
+      <item>確認 shared Reaction 已提供 do_list、do_get、do_del，並透過類別名稱推導 fMsgTmpl；Reaction 未新增資料庫存取或 DoR 邏輯。</item>
+      <item>保留 Feed::HARD_DEL 預設停用，避免在 Stage 5 的依賴防禦完成前提前開放刪除。</item>
+      <item>使用 Docker php-fpm 驗證 rMsgTmpl 載入與三個標準端點存在，輸出 rMsgTmpl standard endpoints OK。</item>
+      <item>將 plan.xml 的 Stage 3 標記為 in_progress；check.xml 維持 pending，因儲存與衝突驗收尚未完成。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在 rMsgTmpl 實作 do_save，於寫入前抽取多語系內容變數並呼叫 kMsgTmpl::validateDoR()。</item>
+      <item>保留 external_maac_id 的手動寫入欄位，並由 Feed 實作 version 條件更新與版本遞增。</item>
+      <item>使用 Docker request/資料庫驗證合法儲存與舊 version 的衝突結果。</item>
+    </next_steps>
+  </round>
+
+  <round index="16">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：實作 rMsgTmpl::do_save 的 DoR 門檢與 Feed-owned 樂觀鎖更新。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Stage 3 仍為 in_progress，並選擇標準端點完成後的儲存工項。</item>
+      <item>由 rMsgTmpl 協調 request、DoR 回應與 response；由 fMsgTmpl 持有 version 條件更新與 external_maac_id 寫入。</item>
+      <item>使用 Docker 與 .env 資料庫建立可清除資料，驗證合法寫入與舊 version 衝突。</item>
+    </ai_actions>
+    <next_steps>
+      <item>比對既有 Reaction 回應碼與 Feed transaction/條件更新慣例。</item>
+      <item>在 fMsgTmpl 新增條件式儲存方法，成功時 version+1，version 不符時回傳衝突結果。</item>
+      <item>在 rMsgTmpl::do_save 對多語系內容抽取變數並呼叫 validateDoR()，合法時委派 Feed 儲存。</item>
+    </next_steps>
+  </round>
+
+  <round index="17">
+    <current_focus>
+      <item>完成 rMsgTmpl::do_save 的 DoR、external_maac_id 與樂觀鎖流程；下一步補入安全稽核寫入。</item>
+    </current_focus>
+    <ai_actions>
+      <item>在 fMsgTmpl 新增 saveVersioned()，於 Feed transaction 中建立樣板或以 id + version 條件更新主檔與多語系內容。</item>
+      <item>在 rMsgTmpl::do_save 抽取所有語系內容變數，未授權或未啟用變數回應 HTTP 400；Feed 回傳衝突時回應 HTTP 409。</item>
+      <item>使用 Docker 與 .env 資料庫驗證建立 version=1、更新為 version=2 與 external_maac_id 寫入、舊 version 衝突不覆寫。</item>
+      <item>驗證 Reaction 的 DoR 拒絕回傳 code=400 且零寫入；合法建立回傳 code=1；衝突回傳 code=409。所有 fixture 均已清除。</item>
+    </ai_actions>
+    <next_steps>
+      <item>確認 tbl_security_audit_log 的既有 schema 與寫入慣例。</item>
+      <item>在 fMsgTmpl 的成功儲存 transaction 中加入非同步或可降級的操作歷程記錄，不影響主儲存結果。</item>
+      <item>完成 audit log 驗證後，重新檢查 Stage 3 acceptance，決定是否可標記 completed。</item>
+    </next_steps>
+  </round>
+
+  <round index="18">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：確認並加入 MsgTmpl 成功儲存的安全稽核記錄。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Stage 3 仍為 in_progress，並選擇 DoR、MAAC 與樂觀鎖完成後的 audit log 工項。</item>
+      <item>先以 .env 指向的 Docker 資料庫確認 tbl_security_audit_log 的 schema 與既有寫入慣例。</item>
+      <item>將 audit 寫入保留在 fMsgTmpl owner transaction 邊界，並確保記錄失敗不回滾已成功的樣板儲存。</item>
+    </ai_actions>
+    <next_steps>
+      <item>查詢 tbl_security_audit_log 是否存在、必要欄位與既有呼叫點。</item>
+      <item>在 fMsgTmpl 成功儲存後以可降級方式寫入操作歷程。</item>
+      <item>使用 Docker 驗證儲存後有 audit log，並重新檢查 Stage 3 acceptance。</item>
+    </next_steps>
+  </round>
+
+  <round index="19">
+    <current_focus>
+      <item>解決 Stage 3 audit table 前提漂移：改由 module-owned tbl_msgtmpl_log 承接 MsgTmpl 操作歷程。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 tbl_security_audit_log 在 .env 指向的資料庫、工作區程式與 SQL 均不存在，分類為文件 / schema 前提漂移。</item>
+      <item>依 data_modeling.md 的 module-owned workflow log 規則，選擇 tbl_msgtmpl_log，而非引入新的共享 audit runtime table。</item>
+      <item>同步修正 idea.md、plan.xml 與 check.xml 的 table 名稱；需求前提已調整，重新以 Stage 3 未完成的 audit 寫入作為承接基準。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 tbl_msgtmpl_log migration，包含 parent_id、action_code、old_state_code、new_state_code、insert_user、insert_ts。</item>
+      <item>在 fMsgTmpl 成功儲存 transaction 中寫入 CREATE 或 UPDATE audit row。</item>
+      <item>使用 Docker 驗證樣板寫入與 tbl_msgtmpl_log 操作歷程同步存在，再重新檢查 Stage 3 acceptance。</item>
+    </next_steps>
+  </round>
+
+  <round index="20">
+    <current_focus>
+      <item>完成 MsgTmpl Stage 3：Reaction API &amp; Optimistic Locking，下一步進入 Stage 4 後台 Outfit 與 Gene Panel 樣板。</item>
+    </current_focus>
+    <ai_actions>
+      <item>解決 tbl_security_audit_log 不存在的前提漂移，改採 module-owned tbl_msgtmpl_log，並同步修正 idea.md、plan.xml、check.xml。</item>
+      <item>在 document/sql/261110_msgtmpl.sql 新增 tbl_msgtmpl_log，包含 parent_id、action_code、舊新狀態、insert_user 與 insert_ts。</item>
+      <item>在 fMsgTmpl::saveVersioned() 的 Feed transaction 中寫入 CREATE 或 UPDATE audit row，讓樣板寫入與操作歷程保持一致。</item>
+      <item>使用 Docker 與 .env 資料庫驗證 Reaction 更新回 code=1、version=2、external_maac_id 寫入與 UPDATE Enabled→Disabled audit row；fixture 均清除為 0。</item>
+      <item>先前的「audit 失敗不回滾」假設已被 module-owned audit consistency 規則取代：audit log 與主儲存同 transaction 成功或失敗。</item>
+    </ai_actions>
+    <next_steps>
+      <item>建立 oMsgTmpl 的 showList() 與 showEditor() 頁面流程控制。</item>
+      <item>依 Gene Panel scaffold 慣例建立 www/tmpls/msgtmpl/list.html 與 editor.html。</item>
+      <item>完成 Outfit 路由與樣板後，再承接變數字典管理清單。</item>
+    </next_steps>
+  </round>
+
+  <round index="21">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 oMsgTmpl 的 showList() 與 showEditor() 頁面流程控制。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Stage 4 尚未開始，並選擇 Stage 3 完成後的第一個 Outfit 工項。</item>
+      <item>確認 Gene Panel full-page schema gate 已由 document/sql/261110_msgtmpl.sql 滿足；本輪只建立 Outfit 路由，不建立 HTML 或寫入邏輯。</item>
+      <item>比對既有 Outfit 的 template render 與後台授權慣例，新增 oMsgTmpl 後以 Docker PHP 驗證 autoload 與方法存在。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/f3cms/modules/MsgTmpl/outfit.php，定義 showList() 與 showEditor()。</item>
+      <item>將 list/editor template 路徑限制為 MsgTmpl module-owned www/tmpls/msgtmpl/。</item>
+      <item>完成 Outfit 路由驗證後，再依 Gene Panel scaffold 建立 list.html 與 editor.html。</item>
+    </next_steps>
+  </round>
+
+  <round index="22">
+    <current_focus>
+      <item>完成 oMsgTmpl 頁面流程控制，下一步依 Gene Panel schema-first 規則建立後台 HTML。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/f3cms/modules/MsgTmpl/outfit.php，定義 oMsgTmpl::showList() 與 showEditor()。</item>
+      <item>兩個方法僅委派 shared Outfit::show() 的 static delivery pipeline，不讀取或寫入資料庫。</item>
+      <item>使用 Docker php-fpm 驗證 Outfit 語法、autoload 與兩個頁面流程方法存在，輸出 oMsgTmpl page flow OK。</item>
+      <item>將 plan.xml 的 Stage 4 標記為 in_progress；check.xml 維持 pending，因 list/editor HTML 尚未建立。</item>
+    </ai_actions>
+    <next_steps>
+      <item>依 document/sql/261110_msgtmpl.sql 與 Gene Panel full mode 建立 www/tmpls/msgtmpl/list.html。</item>
+      <item>建立 www/tmpls/msgtmpl/editor.html，欄位包含 code、category、external_maac_id、status 與 lang[tw][title/content]。</item>
+      <item>完成兩個 HTML 後，再承接 Variable Palette 與 msg_variable_dictionary 管理清單。</item>
+    </next_steps>
+  </round>
+
+  <round index="23">
+    <current_focus>
+      <item>修正 Stage 4 架構前提：Gene Panel 為 headless 純前端後台，只透過 rMsgTmpl JSON API 串接，不使用 Outfit。</item>
+    </current_focus>
+    <ai_actions>
+      <item>使用者確認 Gene Panel 不接 Outfit；先前新增的 oMsgTmpl 已移除，分類為程式 / 文件架構漂移。</item>
+      <item>同步更新 idea.md、plan.xml、check.xml，將 Stage 4 改為 Headless Gene Panel Templates &amp; Reaction API。</item>
+      <item>因 idea.md 需求前提更新，移除既有 Outfit 承接假設，重新以 headless API contract 檢查後續工作。</item>
+    </ai_actions>
+    <next_steps>
+      <item>依 document/sql/261110_msgtmpl.sql 與 Gene Panel full mode 建立 www/tmpls/msgtmpl/list.html。</item>
+      <item>建立 www/tmpls/msgtmpl/editor.html，欄位透過 rMsgTmpl do_get/do_save 串接。</item>
+      <item>完成兩個 HTML 後，再承接 Variable Palette 與 msg_variable_dictionary 管理清單。</item>
+    </next_steps>
+  </round>
+
+  <round index="24">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 headless Gene Panel 的 www/tmpls/msgtmpl/list.html。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Stage 4 維持 headless contract，list.html 僅宣告 Gene Panel 元件與 rMsgTmpl API 互動，不使用 Outfit。</item>
+      <item>依 tbl_msgtmpl schema 選用 code、category、status、version、external_maac_id 與 last_ts 作為清單欄位。</item>
+      <item>沿用既有 Gene Panel 搜尋、清單、分頁與 loadRow 互動慣例，新增後檢查 HTML bindings 與 API module 對齊。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/tmpls/msgtmpl/list.html，包含狀態/類別篩選、code 查詢、清單 Grid 與新增/編輯入口。</item>
+      <item>確認 list template 的 read path 對應 rMsgTmpl::do_list，編輯入口傳向 msgtmpl/editor.html。</item>
+      <item>完成清單驗證後，再建立 editor.html 的 schema-aligned 表單。</item>
+    </next_steps>
+  </round>
+
+  <round index="25">
+    <current_focus>
+      <item>完成 headless Gene Panel 的 MsgTmpl 清單頁，下一步建立 editor.html。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/tmpls/msgtmpl/list.html，以 data-module="msgtmpl" 對應 rMsgTmpl 標準 list API。</item>
+      <item>清單提供 status/category 篩選、code/title/MAAC 查詢、分頁、建立與編輯入口。</item>
+      <item>清單欄位對齊 tbl_msgtmpl / tbl_msgtmpl_lang：code、title、category、external_maac_id、version、status、last_ts。</item>
+      <item>驗證 HTML 無編輯器錯誤，且 Gene Panel contract 包含 loadList、editor src、所有 schema bindings 與零 Outfit 依賴。</item>
+    </ai_actions>
+    <next_steps>
+      <item>建立 www/tmpls/msgtmpl/editor.html，欄位包含 id、code、category、external_maac_id、version、status、lang[tw][title/content]。</item>
+      <item>editor form 以 data-module="msgtmpl" 對應 rMsgTmpl do_get/do_save，不包含 DB 邏輯或 Outfit route。</item>
+      <item>完成 editor contract 驗證後，再承接 Variable Palette 與變數字典清單。</item>
+    </next_steps>
+  </round>
+
+  <round index="26">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 headless Gene Panel 的 www/tmpls/msgtmpl/editor.html。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 editor form 對齊 tbl_msgtmpl / tbl_msgtmpl_lang schema，並透過 rMsgTmpl do_get/do_save 讀寫。</item>
+      <item>本輪包含 id、code、category、external_maac_id、version、status、lang[tw][title/content]；Variable Palette 留待下一輪。</item>
+      <item>新增後檢查所有 input 與 editor binding 名稱、module contract 與零 Outfit 依賴。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/tmpls/msgtmpl/editor.html，建立 schema-aligned Gene Panel form。</item>
+      <item>驗證 form 的 data-module="msgtmpl"、do_get/do_save contract 與 version hidden field。</item>
+      <item>完成 editor 後，再實作 Variable Palette 的 enabled dictionary variable 讀取與插入。</item>
+    </next_steps>
+  </round>
+
+  <round index="27">
+    <current_focus>
+      <item>完成 headless Gene Panel 的 MsgTmpl editor form，下一步實作 Variable Palette。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/tmpls/msgtmpl/editor.html，form 以 data-module="msgtmpl" 對應 rMsgTmpl do_get/do_save。</item>
+      <item>表單欄位對齊 schema：id、version、code、category、external_maac_id、status、lang[tw][title]、lang[tw][content]。</item>
+      <item>使用 version hidden field 支援樂觀鎖，使用 gee:editor 綁定繁中內容；模板不包含 DB 邏輯或 Outfit 依賴。</item>
+      <item>驗證 HTML 無編輯器錯誤，且 editor Gene Panel contract 通過。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在 rMsgVariableDictionary 補入已啟用變數選項端點，供 Gene Panel Variable Palette 讀取。</item>
+      <item>在 editor.html 顯示變數按鈕並將 {{variable_code}} 插入目前內容編輯位置。</item>
+      <item>完成 Palette contract 後，再建立 msg_variable_dictionary 的 headless 清單模板。</item>
+    </next_steps>
+  </round>
+
+  <round index="28">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：提供 Enabled 字典變數 API 並接入 headless editor Variable Palette。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Palette 資料必須透過 Reaction API 取得；Feed 擁有字典查詢，Reaction 僅回傳 JSON envelope。</item>
+      <item>新增 rMsgVariableDictionary::do_palette 與 fMsgVariableDictionary 的 paletteRows()，只回傳 Enabled 變數。</item>
+      <item>在 MsgTmpl editor 宣告 palette endpoint 與 {{variable_code}} 插入意圖，不加入 Outfit 或 DB 寫入邏輯。</item>
+    </ai_actions>
+    <next_steps>
+      <item>提供 msg_variable_dictionary/palette JSON endpoint，輸出 variable_code、variable_name、data_type、sensitivity_level。</item>
+      <item>在 editor.html 加入 Variable Palette 容器，data source 指向上述 endpoint。</item>
+      <item>使用 Docker 驗證 endpoint 僅回傳 Enabled rows，並檢查 editor headless binding。</item>
+    </next_steps>
+  </round>
+
+  <round index="29">
+    <current_focus>
+      <item>完成 Enabled 字典變數 Palette API 與 editor data binding；下一步確認 Gene Panel rich-editor 的插入 hook。</item>
+    </current_focus>
+    <ai_actions>
+      <item>在 fMsgVariableDictionary 新增 paletteRows()，只查詢 Enabled rows，回傳 variable_code、variable_name、data_type、sensitivity_level。</item>
+      <item>新增 rMsgVariableDictionary::do_palette，以標準 code/data/csrf JSON envelope 提供 headless palette API。</item>
+      <item>在 msgtmpl/editor.html 新增 data-endpoint="msg_variable_dictionary/palette" 的 Variable Palette 容器與 data-token="{{variable_code}}" 按鈕。</item>
+      <item>使用 Docker 與 .env 資料庫驗證 endpoint 僅回傳 Enabled fixture，Disabled fixture 未出現，cleanup 為 0。</item>
+    </ai_actions>
+    <next_steps>
+      <item>定位既有 Gene Panel rich-editor 的文字插入 hook，將 palette data-token 轉為目前游標位置的 {{variable_code}}。</item>
+      <item>以前端整合驗證點擊變數按鈕後 editor content 實際插入佔位符。</item>
+      <item>完成插入行為後，再建立 msg_variable_dictionary 的 headless 清單模板。</item>
+    </next_steps>
+  </round>
+
+  <round index="30">
+    <current_focus>
+      <item>依 Gene Panel 限制將 MsgTmpl 內容編輯器收斂為基本 textarea，Palette 直接插入佔位符。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 Gene Panel 沒有 rich-editor insertion hook，因此不擴張或假設該能力。</item>
+      <item>以 name="lang[tw][content]" textarea 取代 gee:editor，保留既有 rMsgTmpl do_save payload contract。</item>
+      <item>新增最小頁面 click handler，將 Palette 的 data-token 以 {{variable_code}} 插入 textarea 當前游標或選取範圍。</item>
+    </ai_actions>
+    <next_steps>
+      <item>驗證 textarea 與 Palette token binding 不含 rich-editor 或 Outfit 依賴。</item>
+      <item>完成插入行為驗證後，再建立 msg_variable_dictionary 的 headless 清單模板。</item>
+      <item>持續保持 Gene Panel 只透過 Reaction API 與後端串接。</item>
+    </next_steps>
+  </round>
+
+  <round index="31">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第一項：建立 headless Gene Panel 的 msg_variable_dictionary 清單模板。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認字典清單以 rMsgVariableDictionary 標準 list API 讀取，不經過 Outfit。</item>
+      <item>依 tbl_msg_variable_dictionary schema 顯示 variable_code、variable_name、source_entity、data_type、default_fallback、sensitivity_level、status、last_ts。</item>
+      <item>新增後檢查 Gene Panel module binding、schema field coverage 與零 Outfit 依賴。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/tmpls/msg_variable_dictionary/list.html，建立篩選、查詢、清單與分頁。</item>
+      <item>驗證 template 對應 rMsgVariableDictionary 標準 list API 與 schema 欄位。</item>
+      <item>完成字典清單後，重新檢查 Stage 4 acceptance 是否可標記 completed。</item>
+    </next_steps>
+  </round>
+
+  <round index="32">
+    <current_focus>
+      <item>完成 MsgTmpl Stage 4：Headless Gene Panel Templates &amp; Reaction API，下一步進入 Stage 5 依賴防禦與隱私遮蔽。</item>
+    </current_focus>
+    <ai_actions>
+      <item>建立 www/tmpls/msgtmpl/list.html 與 editor.html，兩者僅透過 rMsgTmpl JSON API 讀寫資料，不使用 Outfit。</item>
+      <item>editor 使用基本 textarea 與 Palette data-token click handler 插入 {{variable_code}}，不依賴 Gene Panel rich editor hook。</item>
+      <item>新增 rMsgVariableDictionary::do_palette 與 dictionary Palette API，僅回傳 Enabled rows。</item>
+      <item>建立 www/tmpls/msg_variable_dictionary/list.html，呈現字典 schema 欄位並對應 rMsgVariableDictionary 標準 list API。</item>
+      <item>所有 Gene Panel templates 均完成 schema/module contract 驗證且無 Outfit 依賴；check.xml 維持 pending，因正式端對端 suite 尚未建立。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在 fMsgTmpl::delRow() 增加 tbl_msg_task 的 SCHEDULED/PROCESSING 依賴檢查，阻斷刪除。</item>
+      <item>在 fMsgVariableDictionary::delRow() 阻斷被 Enabled 樣板引用的變數刪除或停用。</item>
+      <item>完成依賴防禦後，再處理 SMS 的 SENSITIVE_CLINICAL 內容遮蔽降級。</item>
+    </next_steps>
+  </round>
+
+  <round index="33">
+    <current_focus>
+      <item>Stage 5 模板刪除依賴防禦被 MsgTask schema 缺口阻擋，暫停實作以避免猜測引用欄位。</item>
+    </current_focus>
+    <ai_actions>
+      <item>依前一輪 next_steps 檢查 tbl_msg_task 的 SCHEDULED/PROCESSING 引用關係。</item>
+      <item>確認 .env 指向的 Docker 資料庫沒有 tbl_msg_task；工作區 SQL 與 PHP module 也沒有 MsgTask schema 或 template_id 引用證據。</item>
+      <item>分類為外部依賴 schema drift / 缺口；未在 fMsgTmpl::delRow() 加入猜測的查詢或刪除策略。</item>
+    </ai_actions>
+    <next_steps>
+      <item>提供 MsgTask 的正式 schema、模組位置與樣板引用欄位後，再實作 fMsgTmpl::delRow() 的 SCHEDULED/PROCESSING 阻擋。</item>
+      <item>若 MsgTask 尚未納入本專案，先決定是新增其 schema contract，或將本項移出 MsgTmpl scope。</item>
+      <item>在依賴決策完成前，可獨立承接 fMsgVariableDictionary 的 Enabled template reference 防禦。</item>
+    </next_steps>
+  </round>
+
+  <round index="34">
+    <current_focus>
+      <item>MsgTask 依賴防禦暫緩；執行可獨立完成的變數字典 Enabled template reference 防禦。</item>
+    </current_focus>
+    <ai_actions>
+      <item>依使用者決策暫不處理 MsgTask schema 缺口，不擴張或猜測 MsgTask 契約。</item>
+      <item>選擇前一輪明確列出的獨立工項：在 fMsgVariableDictionary::delRow() 阻斷被 Enabled 樣板引用的變數刪除。</item>
+      <item>以 tbl_msgtmpl_variable 與 tbl_msgtmpl status=Enabled 的關聯作為唯一依賴判斷，並用 Docker/.env fixture 驗證。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 fMsgVariableDictionary::delRow() 的 Enabled template reference 查詢與衝突結果。</item>
+      <item>使用 Docker 建立 Enabled/Disabled 樣板與關聯 fixture，驗證只阻擋 Enabled reference。</item>
+      <item>完成後再承接 SMS SENSITIVE_CLINICAL 遮蔽降級，或等待 MsgTask schema 決策。</item>
+    </next_steps>
+  </round>
+
+  <round index="35">
+    <current_focus>
+      <item>完成變數字典 Enabled template reference 防禦；MsgTask 項目暫緩，下一步可承接 SMS 隱私遮蔽。</item>
+    </current_focus>
+    <ai_actions>
+      <item>在 fMsgVariableDictionary::delRow() 加入 tbl_msgtmpl_variable 與 tbl_msgtmpl(status=Enabled) 的 Feed-owned 依賴查詢。</item>
+      <item>Enabled 樣板引用時回傳 false；Disabled-only 樣板引用時允許刪除。</item>
+      <item>在 rMsgVariableDictionary::do_del() 將依賴結果映射為 HTTP/JSON code=409。</item>
+      <item>使用 Docker/.env fixture 驗證 Feed guard 與 Reaction 409；所有 template、variable、relation fixture 均已清除。</item>
+    </ai_actions>
+    <next_steps>
+      <item>MsgTask 依賴防禦維持暫緩，等待正式 schema 與樣板引用欄位。</item>
+      <item>在 kMsgTmpl::renderContent() 為 SMS + SENSITIVE_CLINICAL 變數加入安全查看提示的遮蔽降級。</item>
+      <item>使用 Docker/.env dictionary fixture 驗證 SMS 不輸出臨床敏感明文。</item>
+    </next_steps>
+  </round>
+
+  <round index="36">
+    <current_focus>
+      <item>執行前一輪 next_steps 的第二項：為 SMS + SENSITIVE_CLINICAL 變數加入安全查看提示遮蔽降級。</item>
+    </current_focus>
+    <ai_actions>
+      <item>採用 render-time逐變數策略：字典敏感度由 Feed 查詢，渲染判斷留在 kMsgTmpl，不改寫樣板、字典或 Reaction。</item>
+      <item>SMS + SENSITIVE_CLINICAL 一律替換為【請登入病人平臺檢視檢驗報告】，忽略 Context 與 fallback 實值。</item>
+      <item>LINE 與其他管道維持現有 Context/default_fallback 渲染行為。</item>
+    </ai_actions>
+    <next_steps>
+      <item>在 fMsgVariableDictionary 提供 variable_code 對 sensitivity_level 的 Feed-owned 批次查詢。</item>
+      <item>在 kMsgTmpl::renderContent() 只對 SMS 敏感變數套用安全提示。</item>
+      <item>使用 Docker/.env fixture 驗證 SMS 不含敏感明文、LINE 仍輸出 Context 值，並清除 fixture。</item>
+    </next_steps>
+  </round>
+
+  <round index="37">
+    <current_focus>
+      <item>完成 SMS SENSITIVE_CLINICAL 遮蔽降級；Stage 5 保持進行中，等待 MsgTask schema 決策。</item>
+    </current_focus>
+    <ai_actions>
+      <item>在 fMsgVariableDictionary 新增 sensitivitiesByCodes()，由 Feed 批次提供 variable_code 對 sensitivity_level 的資料。</item>
+      <item>在 kMsgTmpl::renderContent() 僅對 channel=SMS 且 sensitivity_level=SENSITIVE_CLINICAL 的變數輸出【請登入病人平臺檢視檢驗報告】。</item>
+      <item>LINE 與其他管道維持 Context/default_fallback 行為，不受 SMS 遮蔽影響。</item>
+      <item>使用 Docker/.env fixture 驗證 SMS 不含敏感明文、LINE 包含 Context 值，cleanup 為 0。</item>
+    </ai_actions>
+    <next_steps>
+      <item>MsgTask template dependency guard 維持暫緩，等待正式 schema、引用欄位與狀態契約。</item>
+      <item>取得 MsgTask 決策後完成 fMsgTmpl::delRow() 防禦，才能完整關閉 Stage 5。</item>
+      <item>之後進入 Stage 6，建立可重複執行的 MsgTmpl smoke suite 與文件同步。</item>
+    </next_steps>
+  </round>
+
+  <round index="38">
+    <current_focus>
+      <item>修正字典 Reaction 自動 reroute：以 rMsgVarDict / msg_var_dict 取代不可解析的 rMsgVariableDictionary。</item>
+    </current_focus>
+    <ai_actions>
+      <item>依 F3CMS autoloader 規則，確認 rMsgVariableDictionary 會形成不符合現有 module 路徑的 class/module mapping。</item>
+      <item>新增 www/f3cms/modules/MsgVarDict/reaction.php，定義 rMsgVarDict，保留 do_del 與 do_palette，並移除舊 Reaction class。</item>
+      <item>將 Gene Panel list/palette 的 API module bindings 改為 msg_var_dict，Feed 與資料表仍維持 fMsgVariableDictionary / msg_variable_dictionary。</item>
+      <item>使用 Docker php-fpm 驗證 rMsgVarDict autoload、do_del、do_palette，輸出 rMsgVarDict reroute contract OK。</item>
+    </ai_actions>
+    <next_steps>
+      <item>Stage 5 的 MsgTask dependency guard 維持暫緩，等待正式 schema 決策。</item>
+      <item>建立 Stage 6 可重複執行的 MsgTmpl smoke suite，覆蓋目前已完成的 DoR、fallback、privacy、optimistic lock 與 dependency guard 行為。</item>
+      <item>更新 glossary 與 reaction reference，記錄 rMsgTmpl、rMsgVarDict 及 headless Gene Panel contract。</item>
+    </next_steps>
+  </round>
+
+  <round index="39">
+    <current_focus>
+      <item>校正 Gene Panel template canonical path 為 www/f3cms/tmpls/。</item>
+    </current_focus>
+    <ai_actions>
+      <item>確認 www/f3cms/tmpls 是指向 ../tmpls 的 symlink；兩個實體路徑實際指向相同 template 檔案。</item>
+      <item>將 idea.md、plan.xml、check.xml 的現行 MsgTmpl template path 校正為 www/f3cms/tmpls/，避免後續維護引用非 canonical path。</item>
+      <item>保留舊 history round 的原始敘述，不重寫既有執行紀錄。</item>
+    </ai_actions>
+    <next_steps>
+      <item>Stage 5 的 MsgTask dependency guard 維持暫緩，等待正式 schema 決策。</item>
+      <item>建立 Stage 6 可重複執行的 MsgTmpl smoke suite，覆蓋目前已完成的行為。</item>
+      <item>更新 glossary 與 reaction reference，記錄 rMsgTmpl、rMsgVarDict 及 headless Gene Panel contract。</item>
+    </next_steps>
+  </round>
+
+  <round index="40">
+    <current_focus>
+      <item>MsgTask guard 持續暫緩；執行 Stage 6 的可重複 MsgTmpl smoke suite。</item>
+    </current_focus>
+    <ai_actions>
+      <item>依前一輪 next_steps 選擇不依賴 MsgTask schema 的 smoke suite 建立工作。</item>
+      <item>先讀取 shared smoke bootstrap、tests index 與既有 module suite，確認 Docker-first runner contract。</item>
+      <item>suite 只覆蓋已完成行為：DoR、fallback、SMS privacy、optimistic lock、dictionary dependency guard。</item>
+    </ai_actions>
+    <next_steps>
+      <item>確認 existing smoke suite file layout、registration 和執行命令。</item>
+      <item>新增 MsgTmpl suite 並以 smoke database 執行，避免汙染 .env 主資料庫。</item>
+      <item>將通過結果回寫 check.xml 的可驗收 scenarios，再同步 glossary/reaction reference。</item>
+    </next_steps>
+  </round>
+
+  <round index="41">
+    <current_focus>
+      <item>完成第一個 canonical MsgTmpl smoke contract：SMS sensitive-variable masking。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/tests/smoke/msgtmpl/sms_sensitive_mask.php，使用 shared smoke bootstrap 與 isolated f3cms_smoke database。</item>
+      <item>suite 建立 SENSITIVE_CLINICAL 字典變數與樣板，驗證 SMS 遮蔽且 LINE 保留 Context，最後清除 fixture。</item>
+      <item>以 Docker php-fpm、APP_ENV=develop、ALLOW_SMOKE_WRITE=1、SMOKE_DB_NAME=f3cms_smoke 執行成功。</item>
+      <item>將 plan.xml Stage 6 標記為 in_progress，並將 check.xml SBE-MSGTMPL-04 標記 completed，使用 canonical smoke command。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 DoR、fallback、optimistic lock、dictionary dependency guard 的 canonical MsgTmpl smoke contracts。</item>
+      <item>更新 glossary 與 reaction reference，記錄 rMsgTmpl、rMsgVarDict 及 headless Gene Panel contract。</item>
+      <item>MsgTask guard 維持暫緩，等待 schema 決策後再關閉 Stage 5。</item>
+    </next_steps>
+  </round>
+
+  <round index="42">
+    <current_focus>
+      <item>執行 Stage 6 的 DoR canonical smoke contract，驗證 Enabled、Disabled 與未知變數。</item>
+    </current_focus>
+    <ai_actions>
+      <item>選擇 round 41 的第一個未完成 smoke contract，對應 SBE-MSGTMPL-02 boundary scenario。</item>
+      <item>suite 使用 f3cms_smoke 建立 Enabled/Disabled 字典 fixture，直接驗證 kMsgTmpl::validateDoR()。</item>
+      <item>驗證成功後更新 check.xml 的 SBE-MSGTMPL-02 canonical command 與完成狀態。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/tests/smoke/msgtmpl/dor_validation.php。</item>
+      <item>Docker 執行 suite，確認 Enabled pass、Disabled/unknown fail，並清除 fixture。</item>
+      <item>接著新增 fallback、optimistic lock、dictionary dependency guard contracts。</item>
+    </next_steps>
+  </round>
+
+  <round index="43">
+    <current_focus>
+      <item>完成 canonical DoR smoke contract，下一步補入 fallback、optimistic lock 與字典依賴防禦 contracts。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/tests/smoke/msgtmpl/dor_validation.php，使用 isolated f3cms_smoke database。</item>
+      <item>suite 驗證 Enabled variable accepted、Disabled variable rejected、unknown variable rejected，並清除 fixture。</item>
+      <item>Docker canonical command 執行成功，將 SBE-MSGTMPL-02 標記 completed 並更新 evidence command。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 default_fallback canonical smoke contract，對應 SBE-MSGTMPL-03。</item>
+      <item>新增 optimistic lock 與字典 dependency guard smoke contracts。</item>
+      <item>完成 smoke coverage 後，更新 glossary 與 reaction reference；MsgTask guard 維持暫緩。</item>
+    </next_steps>
+  </round>
+
+  <round index="44">
+    <current_focus>
+      <item>執行 Stage 6 的 default_fallback canonical smoke contract，對應 SBE-MSGTMPL-03。</item>
+    </current_focus>
+    <ai_actions>
+      <item>選擇 round 43 的第一個未完成 contract，驗證 renderContent 對 null 與空字串套用字典 fallback。</item>
+      <item>suite 使用 isolated f3cms_smoke database 建立最小字典、樣板與語系內容 fixture。</item>
+      <item>通過後更新 check.xml 的 SBE-MSGTMPL-03 canonical command 與完成狀態。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 www/tests/smoke/msgtmpl/default_fallback.php。</item>
+      <item>Docker 執行 suite，確認 null/empty 都產生 fallback，並清除 fixture。</item>
+      <item>接著新增 optimistic lock 與 dictionary dependency guard contracts。</item>
+    </next_steps>
+  </round>
+
+  <round index="45">
+    <current_focus>
+      <item>完成 canonical default_fallback smoke contract，下一步補入 optimistic lock 與字典依賴防禦 contracts。</item>
+    </current_focus>
+    <ai_actions>
+      <item>新增 www/tests/smoke/msgtmpl/default_fallback.php，使用 isolated f3cms_smoke database。</item>
+      <item>suite 驗證 null/empty Context 都渲染為 default_fallback，並清除字典和樣板 fixture。</item>
+      <item>Docker canonical command 執行成功，將 SBE-MSGTMPL-03 標記 completed 並更新 evidence command。</item>
+    </ai_actions>
+    <next_steps>
+      <item>新增 optimistic lock canonical smoke contract，對應 SBE-MSGTMPL-06。</item>
+      <item>新增 dictionary dependency guard canonical smoke contract，對應 SBE-MSGTMPL-05。</item>
+      <item>完成 smoke coverage 後，更新 glossary 與 reaction reference；MsgTask guard 維持暫緩。</item>
+    </next_steps>
+  </round>
+</history>
