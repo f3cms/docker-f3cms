@@ -75,8 +75,11 @@ Examples:
 
 ### Request Body Format
 
-- Reaction request parsing accepts normal form posts and may also consume raw body content depending on runtime context.
-- For routine route testing, prefer `application/x-www-form-urlencoded` requests because they match the existing `Reaction::_getReq()` fallback path well.
+- `_getReq()` accepts `application/x-www-form-urlencoded`, `multipart/form-data`, and JSON objects sent as `application/json`, regardless of the `Origin` header.
+- For compatibility, a JSON object sent with a form or missing Content-Type is still accepted; new clients should label JSON correctly.
+- Invalid JSON, non-object JSON, excessive nesting, or conflicting normalized field names return HTTP 400; unsupported nonempty body formats return HTTP 415. Empty parsed input retains the existing POST, GET, then REQUEST fallback, which may include cookies.
+- File uploads remain available through the normal PHP upload mechanism, not the returned request array.
+- Request size is limited by the web server and PHP configuration. Request parsing does not replace endpoint validation, authorization, CSRF protection, parameterized queries, or output-context encoding.
 
 ### Response Envelope
 
